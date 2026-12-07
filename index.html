@@ -637,40 +637,32 @@ async function loadWeather() {
             isDay = data.current.is_day === 1;
         } catch (primaryError) {
             const controller = new AbortController();
-const timeoutId = setTimeout(() => controller.abort(), 5000); // کاتی چاوەڕوانی ٥ چرکە
+            const timeoutId = setTimeout(() => controller.abort(), 5000);
 
-try {
-    const fallbackResponse = await fetch("https://wttr.in/Erbil?format=j1", {
-        cache: "no-store",
-        signal: controller.signal
-    });
-    clearTimeout(timeoutId);
+            try {
+                const fallbackResponse = await fetch("https://wttr.in/Erbil?format=j1", {
+                    cache: "no-store",
+                    signal: controller.signal
+                });
 
-    if (!fallbackResponse.ok) throw new Error("Weather services unavailable");
+                if (!fallbackResponse.ok) throw new Error("Weather services unavailable");
 
-    const fallbackData = await fallbackResponse.json();
-    const current = fallbackData.current_condition && fallbackData.current_condition[0];
+                const fallbackData = await fallbackResponse.json();
+                const current = fallbackData.current_condition && fallbackData.current_condition[0];
 
-    if (!current || current.temp_C == null) {
-        throw new Error("No fallback weather data");
-    }
+                if (!current || current.temp_C == null) {
+                    throw new Error("No fallback weather data");
+                }
 
-    temperature = Math.round(Number(current.temp_C));
-    code = mapWttrCodeToWmo(current.weatherCode);
+                temperature = Math.round(Number(current.temp_C));
+                code = mapWttrCodeToWmo(current.weatherCode);
 
-    const baghdadNow = getBaghdadTimeParts(new Date());
-    const hr = Number(baghdadNow.hour);
-    isDay = hr >= 6 && hr < 18;
-} finally {
-    clearTimeout(timeoutId);
-}
+                const baghdadNow = getBaghdadTimeParts(new Date());
+                const hr = Number(baghdadNow.hour);
+                isDay = hr >= 6 && hr < 18;
+            } finally {
+                clearTimeout(timeoutId);
             }
-            temperature = Math.round(Number(current.temp_C));
-            code = mapWttrCodeToWmo(current.weatherCode);
-
-            const baghdadNow = getBaghdadTimeParts(new Date());
-            const hr = Number(baghdadNow.hour);
-            isDay = hr >= 6 && hr < 18;
         }
 
         document.getElementById("temp-val").textContent = temperature + "°C";
