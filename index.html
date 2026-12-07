@@ -8,7 +8,8 @@
 <style>
 * { box-sizing:border-box; margin:0; padding:0; }
 html, body {
- width:100%; height:100%; background:transparent; font-family:Arial,Helvetica,sans-serif;
+ width:100%; height:100%; background:transparent;
+ font-family:'NRT Bold', Tahoma, Arial, Helvetica, sans-serif;
  overflow:hidden; -webkit-font-smoothing:antialiased;
 }
 .weather-widget-container { position:fixed; top:50px; right:50px; z-index:9999; }
@@ -635,12 +636,34 @@ async function loadWeather() {
             code = data.current.weather_code ?? null;
             isDay = data.current.is_day === 1;
         } catch (primaryError) {
-            const fallbackResponse = await fetch("https://wttr.in/Erbil?format=j1", { cache: "no-store" });
-            if (!fallbackResponse.ok) throw new Error("Weather services unavailable");
-            const fallbackData = await fallbackResponse.json();
-            const current = fallbackData.current_condition && fallbackData.current_condition[0];
-            if (!current || current.temp_C == null) {
-                throw new Error("No fallback weather data");
+            const controller = new AbortController();
+const timeoutId = setTimeout(() => controller.abort(), 5000); // کاتی چاوەڕوانی ٥ چرکە
+
+try {
+    const fallbackResponse = await fetch("https://wttr.in/Erbil?format=j1", {
+        cache: "no-store",
+        signal: controller.signal
+    });
+    clearTimeout(timeoutId);
+
+    if (!fallbackResponse.ok) throw new Error("Weather services unavailable");
+
+    const fallbackData = await fallbackResponse.json();
+    const current = fallbackData.current_condition && fallbackData.current_condition[0];
+
+    if (!current || current.temp_C == null) {
+        throw new Error("No fallback weather data");
+    }
+
+    temperature = Math.round(Number(current.temp_C));
+    code = mapWttrCodeToWmo(current.weatherCode);
+
+    const baghdadNow = getBaghdadTimeParts(new Date());
+    const hr = Number(baghdadNow.hour);
+    isDay = hr >= 6 && hr < 18;
+} finally {
+    clearTimeout(timeoutId);
+}
             }
             temperature = Math.round(Number(current.temp_C));
             code = mapWttrCodeToWmo(current.weatherCode);
